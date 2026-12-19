@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Waldwächter: Sporen-Chronik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #2b1d14;
+      --bg-mid: #3b2619;
+      --cream-1: #fdf6e3;
+      --cream-2: #f5e6c8;
+      --cream-3: #e8d2a6;
+      --gold-1: #f5b041;
+      --gold-2: #d48806;
+      --ink-dark: #2c1a0e;
+      --ink-soft: #6e4f35;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; min-height: 100%; background: #1a110b; font-family: 'Inter', system-ui, sans-serif; color: var(--ink-dark); overflow-x: hidden; }
+    .app-shell { width: 100%; max-width: 460px; min-height: 100dvh; margin: 0 auto; background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-mid) 45%, var(--bg-deep) 100%); display: flex; flex-direction: column; position: relative; box-shadow: 0 0 40px rgba(0,0,0,0.65); }
+    .runtime-error-banner { display: none; background: #7f1d1d; color: #fecaca; font-size: 11px; font-weight: 700; padding: 6px 10px; text-align: center; }
+    .runtime-error-banner.visible { display: block; }
+    .hud-top { padding: 9px 9px 8px; background: linear-gradient(180deg, #3b2619 0%, #2b1d14 100%); border-bottom: 2px solid #6b472b; display: flex; flex-direction: column; gap: 6px; }
+    .hud-row-main { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .hero-card-btn { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; background: linear-gradient(135deg, #4e3322, #3b2619); border: 1.5px solid #8c6239; border-radius: 14px; padding: 6px 7px; color: var(--cream-1); text-align: left; cursor: pointer; }
+    .avatar-box { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--cream-1), var(--cream-3)); border: 2px solid var(--gold-1); display: flex; align-items: center; justify-content: center; position: relative; flex-shrink: 0; }
+    .avatar-fallback-svg { width: 32px; height: 32px; display: block; }
+    .lv-badge { position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); background: #2b1d14; color: var(--gold-1); border: 1px solid var(--gold-1); border-radius: 8px; padding: 0 5px; font-size: 9px; font-weight: 900; }
+    .hero-meta { flex: 1; min-width: 0; }
+    .hero-name-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 12.5px; font-weight: 800; }
+    #heroNameText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .power-text { color: var(--gold-1); font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+    .hero-sub-row { display: flex; align-items: center; gap: 5px; margin-top: 2px; flex-wrap: wrap; }
+    .hero-title-badge { display: inline-block; padding: 1px 6px; border-radius: 99px; font-size: 8.5px; font-weight: 800; background: #6b472b; color: var(--cream-1); border: 1px solid #b58452; }
+    .hero-title-badge.xmas-sparkle { background: linear-gradient(90deg, #b91c1c, #15803d, #b91c1c); color: #fef08a; border-color: #fde047; }
+    .hero-title-badge.owner-sparkle { background: linear-gradient(90deg, #d97706, #fef08a, #d97706); color: #2b1d14; border-color: #fff; }
+    .hero-title-badge.admin-sparkle { background: linear-gradient(90deg, #7e22ce, #ec4899, #7e22ce); color: #fff; border-color: #f5d0fe; }
+    .hp-inline { font-size: 9.5px; font-weight: 700; color: #fecaca; }
+    .xp-bar { width: 100%; height: 9px; background: #1d120b; border-radius: 99px; margin-top: 3px; overflow: hidden; position: relative; border: 1px solid #6b472b; }
+    .xp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f5b041, #fde047); }
+    .xp-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 7.5px; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000; }
+    .hud-ctrl-btn { width: 34px; height: 44px; border-radius: 11px; border: 1.5px solid #8c6239; background: linear-gradient(180deg, #5c3c27, #3b2619); color: var(--cream-1); font-size: 11px; font-weight: 900; cursor: pointer; flex-shrink: 0; }
+    .hud-ctrl-btn.speed-active { background: linear-gradient(180deg, #f5b041, #d48806); color: #2b1d14; border-color: #fde047; }
+    .save-delete-stack { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; width: 90px; }
+    .save-btn, .delete-btn { width: 100%; padding: 0 5px; border-radius: 9px; font-size: 8.6px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+    .save-btn { height: 27px; border: 1.5px solid #c9975a; background: linear-gradient(180deg, #6e482c, #4a2f1d); color: var(--cream-1); }
+    .save-btn.saved { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #86efac; color: #fff; }
+    .delete-btn { height: 22px; border: 1.5px solid #fca5a5; background: linear-gradient(180deg, #b91c1c, #7f1d1d); color: #fef2f2; }
+    .res-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .res-pill { background: #1f140d; border: 1px solid #755032; border-radius: 99px; padding: 3px 8px; font-size: 11px; font-weight: 800; color: var(--cream-1); }
+    .stage-pill { margin-left: auto; background: linear-gradient(180deg, #4e3322, #2b1d14); border: 1px solid var(--gold-1); color: var(--gold-1); border-radius: 99px; padding: 3px 9px; font-size: 10.5px; font-weight: 800; }
+    .action-pills, .exp-pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .action-pill { border: 1.5px solid rgba(255,255,255,0.28); border-radius: 99px; padding: 4px 10px; font-size: 11px; font-weight: 800; color: #fff; cursor: pointer; }
+    .pill-quests { background: linear-gradient(180deg, #d97706, #92400e); }
+    .pill-dungeon { background: linear-gradient(180deg, #9333ea, #581c87); }
+    .pill-lb { background: linear-gradient(180deg, #eab308, #a16207); color: #1f140d; }
+    .pill-arena { background: linear-gradient(180deg, #dc2626, #7f1d1d); }
+    .pill-event { background: linear-gradient(180deg, #16a34a, #14532d); }
+    .pill-tut { background: linear-gradient(180deg, #6b472b, #3b2619); }
+    .exp-pill { border: 1px solid #b58452; background: #3b2619; color: var(--cream-1); border-radius: 99px; padding: 3px 8px; font-size: 10px; font-weight: 800; cursor: pointer; }
+
+    .canvas-wrap { position: relative; width: 100%; height: 220px; min-height: 220px; overflow: hidden; flex-shrink: 0; }
+    #gameCanvas { display: block; width: 100%; height: 100%; }
+    .boss-telegraph-bar { position: absolute; left: 8px; right: 8px; bottom: 20px; z-index: 6; background: rgba(43,29,20,0.92); border: 1.5px solid #f59e0b; border-radius: 11px; padding: 5px 8px; display: none; align-items: center; justify-content: space-between; color: #fef08a; font-size: 10.5px; font-weight: 800; }
+    .boss-telegraph-bar.active { display: flex; }
+
+    .chat-bar { position: relative; z-index: 10; margin: -14px 8px 0; background: linear-gradient(180deg, #22803a, #165e29); border: 1.5px solid #6ee7b7; border-radius: 14px; overflow: hidden; }
+    .chat-toggle-btn { width: 100%; background: transparent; border: 0; color: #fff; padding: 7px 11px; font-size: 11.5px; font-weight: 800; display: flex; justify-content: space-between; cursor: pointer; }
+    .chat-panel { display: none; background: #fdf6e3; color: var(--ink-dark); padding: 8px; }
+    .chat-panel.open { display: block; }
+    .chat-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
+    .chat-mode-btn { border: 1.5px solid #c7a97e; background: #f5e6c8; color: var(--ink-soft); border-radius: 9px; padding: 5px 7px; font-size: 10.5px; font-weight: 900; cursor: pointer; }
+    .chat-mode-btn.active { background: linear-gradient(180deg, #22803a, #165e29); color: #fff; border-color: #14532d; }
+    .chat-status-line { display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; font-weight: 700; color: var(--ink-soft); margin-bottom: 5px; }
+    .chat-row { display: flex; gap: 5px; margin-bottom: 6px; }
+    .chat-input { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 9px; border: 1.5px solid #c7a97e; background: #fffdf7; font-size: 11px; font-weight: 600; color: var(--ink-dark); }
+    .chat-msgs { max-height: 128px; overflow-y: auto; background: #f5e6c8; border-radius: 9px; padding: 6px; margin-bottom: 6px; border: 1px solid #d4b88c; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+    .chat-title-badge { display: inline-block; padding: 0 5px; margin-right: 4px; border-radius: 6px; font-size: 9px; font-weight: 800; background: #6b472b; color: #fff; }
+    .chat-title-badge.xmas-sparkle { background: #15803d; color: #fef08a; }
+    .chat-title-badge.owner-sparkle { background: #d97706; color: #fff; }
+    .chat-title-badge.admin-sparkle { background: #a21caf; color: #fdf4ff; }
+
+    .skill-strip { display: flex; align-items: center; gap: 7px; padding: 8px 10px; background: linear-gradient(180deg, #4e3322, #3b2619); border-top: 1px solid #755032; border-bottom: 1px solid #755032; }
+    .auto-btn { width: 54px; height: 46px; border-radius: 12px; border: 2px solid #fef08a; background: linear-gradient(180deg, #f5b041, #d48806); color: #2b1d14; font-size: 10px; font-weight: 900; cursor: pointer; flex-shrink: 0; }
+    .auto-btn.off { background: linear-gradient(180deg, #78716c, #44403c); color: #e7e5e4; border-color: #a8a29e; }
+    .skill-slots { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .skill-slot-btn { height: 46px; border-radius: 11px; border: 1.5px solid #8c6239; background: #2b1d14; color: var(--cream-1); display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; font-size: 18px; }
+    .skill-cd-overlay { position: absolute; inset: 0; border-radius: 10px; background: rgba(0,0,0,0.68); color: #fde047; font-size: 11px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+
+    .dps-drawer { margin: 6px 10px 0; background: var(--cream-1); border: 1.5px solid #c7a97e; border-radius: 13px; overflow: hidden; }
+    .dps-drawer-toggle { width: 100%; border: 0; background: #e8d2a6; color: var(--ink-dark); padding: 6px 10px; font-size: 11px; font-weight: 900; display: flex; justify-content: space-between; cursor: pointer; }
+    .dps-drawer-body { display: none; padding: 7px 9px; font-size: 10.5px; max-height: 110px; overflow-y: auto; background: #fdf6e3; }
+    .dps-drawer-body.open { display: block; }
+
+    .main-content { flex: 1; padding: 10px 10px 84px; background: var(--cream-2); }
+    .tab-view { display: none; flex-direction: column; gap: 10px; }
+    .tab-view.active { display: flex; }
+    .cream-card { background: var(--cream-1); border: 1.5px solid #d4b88c; border-radius: 16px; padding: 10px; box-shadow: 0 3px 0 rgba(78,51,34,0.14); }
+    .card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 14px; font-weight: 900; margin-bottom: 6px; }
+    .sub-muted { font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+    .progress-track { width: 100%; height: 10px; background: #e5d2b0; border-radius: 99px; overflow: hidden; border: 1px solid #c7a97e; margin: 5px 0 8px; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold-2), var(--gold-1)); }
+    .btn-row { display: flex; gap: 6px; }
+    .game-btn { flex: 1; border: 0; border-radius: 12px; padding: 9px 10px; font-size: 12px; font-weight: 900; color: #fff; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,0.22); }
+    .game-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(180deg, #f5b041, #d48806); color: #2b1d14; }
+    .btn-green { background: linear-gradient(180deg, #22c55e, #15803d); }
+    .btn-red { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+    .btn-blue { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+    .btn-purple { background: linear-gradient(180deg, #9333ea, #6b21a8); }
+    .btn-brown { background: linear-gradient(180deg, #6b472b, #3b2619); }
+    .btn-sm { padding: 5px 9px; font-size: 11px; flex: 0 0 auto; border-radius: 9px; }
+
+    /* Riesiger Skill-Tree */
+    .tree-cat-bar { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; }
+    .tree-cat-btn { flex: 0 0 auto; border: 1.5px solid #c7a97e; background: var(--cream-2); color: var(--ink-dark); border-radius: 10px; padding: 5px 8px; font-size: 10.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .tree-cat-btn.active { background: linear-gradient(180deg, #4e3322, #2b1d14); color: #fde047; border-color: var(--gold-1); }
+    .tree-summary-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 8px; }
+    .tree-sum-pill { background: var(--cream-2); border: 1px solid #d4b88c; border-radius: 9px; padding: 4px 3px; text-align: center; font-size: 9px; font-weight: 800; }
+    .tree-sum-pill b { display: block; font-size: 11px; color: var(--ink-dark); }
+    .tree-viewport { max-height: 290px; overflow-y: auto; background: radial-gradient(circle at top, #3b2619 0%, #22150d 100%); border: 2px solid #8c6239; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .tree-tier-row { display: flex; flex-direction: column; align-items: center; }
+    .tree-connector { width: 3px; height: 12px; background: #6b472b; margin-bottom: 4px; }
+    .tree-connector.unlocked { background: #fde047; box-shadow: 0 0 6px rgba(253,224,71,0.6); }
+    .tree-node-card { width: 100%; background: #fdf6e3; border: 2px solid #9ca3af; border-radius: 12px; padding: 7px 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tree-node-card.unlocked { border-color: #22c55e; background: #f0fdf4; }
+    .tree-node-card.next-node { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,0.35); }
+    .tree-node-card.locked { opacity: 0.72; background: #e8d2a6; }
+    .tree-node-title { font-size: 11.5px; font-weight: 900; color: var(--ink-dark); }
+    .tree-node-meta { font-size: 10px; font-weight: 700; color: var(--ink-soft); }
+
+    .gear-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .gear-slot { background: var(--cream-2); border: 1.5px solid #c7a97e; border-radius: 12px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; position: relative; text-align: center; }
+    .gear-lv-badge { position: absolute; top: 3px; right: 4px; font-size: 8px; font-weight: 900; background: #2b1d14; color: #fde047; padding: 0 4px; border-radius: 6px; }
+    .gear-slot-name { font-size: 9.5px; font-weight: 800; margin-top: 2px; }
+    .gear-slot-stat { font-size: 8.5px; font-weight: 700; color: var(--ink-soft); }
+    .rarity-common { border-color: #9ca3af; } .rarity-uncommon { border-color: #22c55e; } .rarity-rare { border-color: #3b82f6; } .rarity-epic { border-color: #9333ea; } .rarity-legendary { border-color: #f59e0b; } .rarity-mythic { border-color: #ef4444; background: #fff1f2; }
+    .subtab-bar { display: flex; gap: 5px; background: var(--cream-3); padding: 4px; border-radius: 12px; margin-bottom: 8px; }
+    .subtab-btn { flex: 1; border: 0; border-radius: 9px; padding: 6px 8px; font-size: 11px; font-weight: 800; background: transparent; color: var(--ink-soft); cursor: pointer; }
+    .subtab-btn.active { background: var(--cream-1); color: var(--ink-dark); }
+    .subpanel { display: none; } .subpanel.active { display: block; }
+    .list-grid { display: flex; flex-direction: column; gap: 6px; }
+    .item-row { background: var(--cream-2); border: 1.5px solid #d4b88c; border-radius: 12px; padding: 7px 9px; display: flex; align-items: center; gap: 8px; }
+    .item-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--cream-1); border: 1px solid #c7a97e; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+    .item-info { flex: 1; min-width: 0; }
+    .item-title { font-size: 12px; font-weight: 800; }
+    .item-desc { font-size: 10px; color: var(--ink-soft); font-weight: 600; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .stat-box { background: var(--cream-2); border: 1px solid #d4b88c; border-radius: 10px; padding: 7px; font-size: 11px; font-weight: 700; }
+    .stat-box b { display: block; font-size: 15px; color: var(--ink-dark); }
+    .bottom-dock { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 460px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 7px 8px 10px; background: linear-gradient(180deg, #3b2619, #2b1d14); border-top: 2px solid #8c6239; z-index: 40; }
+    .dock-btn { border: 1.5px solid #6b472b; border-radius: 13px; padding: 7px 4px; background: #4e3322; color: var(--cream-2); font-size: 10.5px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+    .dock-btn.active { background: linear-gradient(180deg, var(--cream-1), var(--cream-3)); color: var(--ink-dark); border-color: var(--gold-1); }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,9,5,0.72); z-index: 80; align-items: center; justify-content: center; padding: 12px; }
+    .modal-backdrop.active { display: flex; }
+    .modal-card { width: 100%; max-width: 420px; max-height: 86dvh; overflow-y: auto; background: var(--cream-1); border: 2px solid #8c6239; border-radius: 18px; padding: 12px; color: var(--ink-dark); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1.5px solid #d4b88c; padding-bottom: 7px; margin-bottom: 9px; font-size: 15px; font-weight: 900; }
+    .modal-close { border: 0; background: #e8d2a6; color: var(--ink-dark); width: 28px; height: 28px; border-radius: 99px; font-weight: 900; cursor: pointer; }
+    .badge-chip { display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 9.5px; font-weight: 800; background: #e8d2a6; color: var(--ink-dark); }
+    .badge-green { background: #dcfce7; color: #166534; } .badge-amber { background: #fef3c7; color: #92400e; } .badge-red { background: #fee2e2; color: #991b1b; } .badge-purple { background: #f3e8ff; color: #6b21a8; }
+    .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-20px); background: #2b1d14; color: #fde047; border: 1.5px solid var(--gold-1); border-radius: 99px; padding: 7px 14px; font-size: 12px; font-weight: 800; opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 120; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .compare-card { background: var(--cream-2); border: 2px solid #c7a97e; border-radius: 12px; padding: 8px; text-align: center; }
+    .compare-verdict { grid-column: 1 / -1; border-radius: 12px; padding: 7px 10px; font-size: 11.5px; font-weight: 900; text-align: center; background: #fef3c7; }
+    .admin-box { background: var(--cream-2); border: 1.5px solid #c7a97e; border-radius: 12px; padding: 9px; margin-bottom: 9px; }
+    #arenaCanvas { display: block; width: 100%; height: 170px; border-radius: 12px; border: 2px solid #8c6239; background: #3b2619; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="runtimeErrorBanner" class="runtime-error-banner"></div>
+    <header class="hud-top">
+      <div class="hud-row-main">
+        <button id="heroProfileBtn" class="hero-card-btn" type="button">
+          <div class="avatar-box">
+            <svg class="avatar-fallback-svg" viewBox="0 0 36 36">
+              <rect x="11" y="18" width="14" height="12" rx="5" fill="#fef3c7" stroke="#92400e" stroke-width="1.6"/>
+              <circle cx="15.5" cy="23" r="1.6" fill="#1f2937"/><circle cx="20.5" cy="23" r="1.6" fill="#1f2937"/>
+              <path d="M5 20 C5 10 11 5 18 5 C25 5 31 10 31 20 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.6"/>
+              <circle cx="13" cy="14" r="2.6" fill="#fff"/><circle cx="22.5" cy="12" r="2.1" fill="#fff"/>
+            </svg>
+            <span id="lvBadge" class="lv-badge">Lv 1</span>
+          </div>
+          <div class="hero-meta">
+            <div class="hero-name-row"><span id="heroNameText">Waldwächter</span><span id="powerText" class="power-text">⚔️ 0</span></div>
+            <div class="hero-sub-row"><span id="heroTitleBadge" class="hero-title-badge">Beginner</span><span id="hpInlineText" class="hp-inline">❤️ 120/120</span></div>
+            <div class="xp-bar"><div id="xpFill" class="xp-fill"></div><span id="xpText" class="xp-label">0/520</span></div>
+          </div>
+        </button>
+        <button id="speedBtn" class="hud-ctrl-btn" type="button">1x</button>
+        <div class="save-delete-stack">
+          <button id="saveBtn" class="save-btn" type="button"><span id="saveBtnLabel">💾 Speichern</span><small id="saveBtnTime">Now</small></button>
+          <button id="resetBtn" class="delete-btn" type="button"><span>🗑️ Löschen</span><small>Reset</small></button>
+        </div>
+      </div>
+      <div class="res-row">
+        <span class="res-pill">🪙 <span id="goldText">0</span></span>
+        <span class="res-pill">💎 <span id="gemsText">0</span></span>
+        <span class="res-pill">🏮 <span id="lampsText">6</span></span>
+        <span id="stageText" class="stage-pill">Normal 1-1 • 30s</span>
+      </div>
+      <div class="action-pills">
+        <button class="action-pill pill-quests" type="button" id="openQuestsBtn">📜 Quests</button>
+        <button class="action-pill pill-dungeon" type="button" id="openDungeonBtn">🏰 Dungeon</button>
+        <button class="action-pill pill-lb" type="button" id="openLbBtn">🏆 Rangliste</button>
+        <button class="action-pill pill-arena" type="button" id="openArenaBtn">⚔️ Arena</button>
+        <button class="action-pill pill-event" type="button" id="openEventBtn">🎄 Event</button>
+        <button class="action-pill pill-tut" type="button" id="openTutorialBtn">📖 Tutorial</button>
+      </div>
+      <div class="exp-pill-row">
+        <button class="exp-pill" type="button" id="openPrestigeBtn">🌀 Sporen-Aufstieg</button>
+        <button class="exp-pill" type="button" id="openBackupBtn">📦 Backup</button>
+        <button class="exp-pill" type="button" id="openSetsBtn">🧩 Set-Boni</button>
+        <span class="badge-chip" id="weatherHudBadge">🌤️ Tag</span>
+        <span class="badge-chip badge-purple" id="luckHudBadge" style="display:none;">🍀 Luck</span>
+      </div>
+    </header>
+
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="bossTelegraphBar" class="boss-telegraph-bar">
+        <span id="bossTelegraphText">⚠️ Boss-Angriff!</span>
+        <button id="bossInterruptBtn" class="game-btn btn-gold btn-sm" type="button">⚡ Kontern</button>
+      </div>
+    </div>
+
+    <div class="chat-bar">
+      <button id="chatToggleBtn" class="chat-toggle-btn" type="button"><span>🌍 Global-Chat <small id="chatPreview">Live für alle</small></span><span id="chatArrow">▲</span></button>
+      <div id="chatPanel" class="chat-panel">
+        <div class="chat-mode-tabs">
+          <button id="chatTabGlobal" class="chat-mode-btn active" type="button">🌍 Global (Alle)</button>
+          <button id="chatTabFriends" class="chat-mode-btn" type="button">🔒 Freunde (Raum)</button>
+        </div>
+        <div id="chatGlobalControls" class="chat-status-line"><span id="globalChatStatus">📡 Verbinde…</span><button id="globalChatClearBtn" class="game-btn btn-red btn-sm" style="padding:2px 7px;font-size:9.5px;display:none;" type="button">Leeren</button></div>
+        <div id="chatRoomControls" class="chat-row" style="display:none;">
+          <input id="chatRoomInput" class="chat-input" type="text" placeholder="Raumname" maxlength="18" />
+          <input id="chatPassInput" class="chat-input" type="password" placeholder="Passwort" maxlength="18" />
+          <button id="chatJoinBtn" class="game-btn btn-green btn-sm" type="button">Beitreten</button>
+          <button id="chatLeaveBtn" class="game-btn btn-red btn-sm" type="button" style="display:none;">Verlassen</button>
+        </div>
+        <div id="chatMsgs" class="chat-msgs"></div>
+        <div class="chat-row" style="margin-bottom:0;">
+          <input id="chatMsgInput" class="chat-input" type="text" placeholder="Nachricht an alle schreiben..." maxlength="160" />
+          <button id="chatSendBtn" class="game-btn btn-blue btn-sm" type="button">Senden</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="skill-strip">
+      <button id="autoBtn" class="auto-btn" type="button">AUTO<br>ON</button>
+      <div id="skillSlots" class="skill-slots"></div>
+    </div>
+
+    <div class="dps-drawer">
+      <button id="dpsToggleBtn" class="dps-drawer-toggle" type="button"><span>📊 Kampf-Log & DPS: <b id="dpsValueText">0/s</b></span><span id="dpsArrow">▼</span></button>
+      <div id="dpsDrawerBody" class="dps-drawer-body"></div>
+    </div>
+
+    <main class="main-content">
+      <section id="tab-held" class="tab-view active">
+        <div class="cream-card">
+          <div class="card-title-row"><span>🏮 Wunderlampe • Lv.<span id="lampLvText">1</span></span><span class="sub-muted">Vorrat: <span id="lampCountInline">6</span> • <span id="lampXpText">0/15</span></span></div>
+          <div class="progress-track"><div id="lampXpFill" class="progress-fill"></div></div>
+          <div class="sub-muted" id="lampOddsText" style="margin-bottom:8px;"></div>
+          <div class="btn-row">
+            <button id="buyLampsBtn" class="game-btn btn-red" type="button">-90 💎<br>+5 Lampen</button>
+            <button id="pullLamp1Btn" class="game-btn btn-gold" type="button">x1 (<span id="lampPull1Count">6</span>)</button>
+            <button id="pullLamp10Btn" class="game-btn btn-green" type="button">x10 (10 🏮)</button>
+          </div>
+        </div>
+
+        <div class="cream-card">
+          <div class="card-title-row"><span>🌳 Riesiger Skill-Tree (100 Knoten)</span><span id="treeTotalBadge" class="badge-chip">0/100</span></div>
+          <div id="treeSummaryStrip" class="tree-summary-strip"></div>
+          <div id="treeCatBar" class="tree-cat-bar">
+            <button class="tree-cat-btn active" data-treecat="atk" type="button">⚔️ ATK</button>
+            <button class="tree-cat-btn" data-treecat="hp" type="button">❤️ HP</button>
+            <button class="tree-cat-btn" data-treecat="def" type="button">🛡️ Defence</button>
+            <button class="tree-cat-btn" data-treecat="skill" type="button">✨ Fähigkeiten-Schaden</button>
+            <button class="tree-cat-btn" data-treecat="pet" type="button">🐾 Pet-Boost</button>
+          </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button id="buyNextTreeNodeBtn" class="game-btn btn-gold" type="button">Nächsten Knoten kaufen</button>
+            <button id="treeJumpEndBtn" class="game-btn btn-brown btn-sm" type="button">Tiefe 20</button>
+          </div>
+          <div id="skillTreeViewport" class="tree-viewport"></div>
+        </div>
+
+        <div class="cream-card">
+          <div class="card-title-row"><span>🛡️ Ausrüstung (12 Slots)</span><button id="trainBtn" class="game-btn btn-purple btn-sm" type="button">Training (<span id="trainCostText">120</span> 🪙)</button></div>
+          <div id="gearGrid" class="gear-grid"></div>
+        </div>
+      </section>
+
+      <section id="tab-skills" class="tab-view">
+        <div class="cream-card">
+          <div class="subtab-bar">
+            <button class="subtab-btn active" data-parent="companions" data-subtab="skills" type="button">✨ Skills (35)</button>
+            <button class="subtab-btn" data-parent="companions" data-subtab="pets" type="button">🐾 Pets (35)</button>
+          </div>
+          <div id="subpanel-skills" class="subpanel active"><div id="skillsList" class="list-grid"></div></div>
+          <div id="subpanel-pets" class="subpanel"><div id="petsList" class="list-grid"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-gilde" class="tab-view">
+        <div class="cream-card">
+          <div class="subtab-bar">
+            <button class="subtab-btn active" data-parent="stats" data-subtab="guild" type="button">🏰 Gilde</button>
+            <button class="subtab-btn" data-parent="stats" data-subtab="stats-overview" type="button">📊 Werte</button>
+          </div>
+          <div id="subpanel-guild" class="subpanel active"><div id="guildContent"></div></div>
+          <div id="subpanel-stats-overview" class="subpanel"><div id="statsOverviewGrid" class="stat-grid"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-gacha" class="tab-view">
+        <div class="cream-card">
+          <div class="subtab-bar">
+            <button class="subtab-btn active" data-parent="market" data-subtab="gacha" type="button">🔮 Gacha</button>
+            <button class="subtab-btn" data-parent="market" data-subtab="shop" type="button">🛒 Shop</button>
+          </div>
+          <div id="subpanel-gacha" class="subpanel active">
+            <div class="sub-muted" id="gachaOddsCaption" style="margin-bottom:8px;"></div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button id="gachaSkill1Btn" class="game-btn btn-purple" type="button">Skill x1<br>25 💎</button>
+              <button id="gachaSkill10Btn" class="game-btn btn-blue" type="button">Skill x10<br>220 💎</button>
+            </div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button id="gachaPet1Btn" class="game-btn btn-green" type="button">Pet x1<br>30 💎</button>
+              <button id="gachaPet10Btn" class="game-btn btn-gold" type="button">Pet x10<br>260 💎</button>
+            </div>
+            <div id="gachaLog" class="sub-muted" style="background:#f5e6c8;padding:8px;border-radius:10px;">Noch keine Ziehungen.</div>
+          </div>
+          <div id="subpanel-shop" class="subpanel">
+            <div class="list-grid">
+              <div class="item-row"><div class="item-icon">🏮</div><div class="item-info"><div class="item-title">5 Wunderlampen</div></div><button class="game-btn btn-red btn-sm" type="button" onclick="window.buyShopItem('lamps5')">90 💎</button></div>
+              <div class="item-row"><div class="item-icon">🗝️</div><div class="item-info"><div class="item-title">Krypta-Schlüssel</div></div><button class="game-btn btn-purple btn-sm" type="button" onclick="window.buyShopItem('keyCrypt')">40 💎</button></div>
+              <div class="item-row"><div class="item-icon">🪙</div><div class="item-info"><div class="item-title">Goldbeutel (+1500)</div></div><button class="game-btn btn-gold btn-sm" type="button" onclick="window.buyShopItem('goldPack')">35 💎</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-dock">
+      <button class="dock-btn active" data-tab="held" type="button"><span>🍄</span>Held</button>
+      <button class="dock-btn" data-tab="skills" type="button"><span>✨</span>Skills</button>
+      <button class="dock-btn" data-tab="gilde" type="button"><span>📊</span>Gilde</button>
+      <button class="dock-btn" data-tab="gacha" type="button"><span>🔮</span>Gacha & Shop</button>
+    </nav>
+  </div>
+
+  <!-- Modals -->
+  <div id="lampCompareModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>🏮 Neuer Fund! (<span id="lampQueueCount">1</span>)</span><button class="modal-close" type="button" onclick="window.sellPendingLampItem()">×</button></div><div id="lampCompareBody" class="compare-grid"></div><div class="btn-row"><button id="lampSellBtn" class="game-btn btn-red" type="button">💰 Verkaufen</button><button id="lampEquipBtn" class="game-btn btn-green" type="button">🔄 Austauschen</button></div></div></div>
+  <div id="profileModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>👤 Heldenprofil & Kosmetik</span><button class="modal-close" type="button" onclick="closeModal('profileModal')">×</button></div><div class="subtab-bar"><button class="subtab-btn active" data-parent="profile" data-subtab="profile-name" type="button">Name</button><button class="subtab-btn" data-parent="profile" data-subtab="profile-title" type="button">Titel</button><button class="subtab-btn" data-parent="profile" data-subtab="profile-cosmetics" type="button">Kosmetik (20)</button></div><div id="subpanel-profile-name" class="subpanel active"><div class="sub-muted">Pilz-ID: <b id="profileCodeText">PILZ-0000</b></div><div class="chat-row"><input id="profileNameInput" class="chat-input" type="text" maxlength="20" /><button id="saveProfileNameBtn" class="game-btn btn-green btn-sm" type="button">Speichern</button></div><div class="chat-row"><input id="ownerCodeInput" class="chat-input" type="password" placeholder="Code eingeben" /><button id="ownerCodeRedeemBtn" class="game-btn btn-gold btn-sm" type="button">Einlösen</button></div><button id="replayTutorialBtn" class="game-btn btn-brown" style="width:100%;" type="button">📖 Tutorial erneut</button></div><div id="subpanel-profile-title" class="subpanel"><div class="sub-muted">Titel: <b id="profileTitleText">Beginner</b></div><div id="titlesList" class="list-grid"></div></div><div id="subpanel-profile-cosmetics" class="subpanel"><div id="cosmeticsList" class="list-grid"></div></div></div></div>
+  <div id="adminModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>🛠️ Admin-Tool</span><button class="modal-close" type="button" onclick="closeModal('adminModal')">×</button></div><div class="admin-box"><div class="btn-row"><button id="adminGiveGemsBtn" class="game-btn btn-blue" type="button">+500 💎</button><button id="adminGiveGoldBtn" class="game-btn btn-gold" type="button">+2000 🪙</button></div></div><div class="admin-box"><div class="btn-row"><button id="adminLuck50Btn" class="game-btn btn-purple" type="button">+50% Luck</button><button id="adminLuck100Btn" class="game-btn btn-green" type="button">100% Luck</button><button id="adminLuckOffBtn" class="game-btn btn-brown" type="button">Aus</button></div></div></div></div>
+  <div id="questsModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>📜 Quests (100 • ∞)</span><button class="modal-close" type="button" onclick="closeModal('questsModal')">×</button></div><div id="questsList" class="list-grid"></div></div></div>
+  <div id="dungeonModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>🏰 Dungeons</span><button class="modal-close" type="button" onclick="closeModal('dungeonModal')">×</button></div><div id="dungeonKeySummary" class="sub-muted" style="margin-bottom:8px;"></div><div id="dungeonList" class="list-grid"></div><button id="exitDungeonBtn" class="game-btn btn-brown" style="width:100%;margin-top:8px;display:none;" type="button">Zurück</button></div></div>
+  <div id="lbModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>🏆 Rangliste</span><button class="modal-close" type="button" onclick="closeModal('lbModal')">×</button></div><div id="lbList" class="list-grid"></div></div></div>
+  <div id="arenaModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>⚔️ PvP Arena</span><button class="modal-close" type="button" onclick="closeModal('arenaModal')">×</button></div><canvas id="arenaCanvas"></canvas><div id="arenaOpponentsList" class="list-grid" style="margin-bottom:8px;"></div><button id="arenaStartBtn" class="game-btn btn-red" style="width:100%;" type="button">⚔️ Duell (30 💎)</button></div></div>
+  <div id="eventModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>🎄 Weihnachts-Event</span><button class="modal-close" type="button" onclick="closeModal('eventModal')">×</button></div><div id="eventCountdownText" style="font-weight:900;margin-bottom:8px;"></div><div id="eventQuestsList" class="list-grid"></div></div></div>
+  <div id="prestigeModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>🌀 Sporen-Aufstieg</span><button class="modal-close" type="button" onclick="closeModal('prestigeModal')">×</button></div><div id="prestigeBody" class="list-grid"></div></div></div>
+  <div id="backupModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>📦 Backup</span><button class="modal-close" type="button" onclick="closeModal('backupModal')">×</button></div><textarea id="backupCodeArea" class="chat-input" style="width:100%;height:100px;margin-bottom:8px;"></textarea><div class="btn-row"><button id="exportBackupBtn" class="game-btn btn-blue" type="button">Export</button><button id="importBackupBtn" class="game-btn btn-green" type="button">Import</button></div></div></div>
+  <div id="setsModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span>🧩 Set-Boni</span><button class="modal-close" type="button" onclick="closeModal('setsModal')">×</button></div><div id="setsBody" class="list-grid"></div></div></div>
+  <div id="tutorialModal" class="modal-backdrop"><div class="modal-card"><div class="modal-head"><span id="tutStepTitle">📖 Tutorial</span><button class="modal-close" type="button" onclick="window.skipTutorial()">×</button></div><div id="tutStepBody" style="margin-bottom:12px;"></div><div class="btn-row"><button id="tutSkipBtn" class="game-btn btn-brown" type="button">Überspringen</button><button id="tutPrevBtn" class="game-btn btn-blue" type="button">Zurück</button><button id="tutNextBtn" class="game-btn btn-green" type="button">Weiter</button></div></div></div>
+
+  <script>
+    (function () {
+      "use strict";
+      const STORAGE_KEY = "waldwachter_sporen_chronik_v5";
+      const LB_STORAGE_KEY = "waldwachter_leaderboard_v1";
+      const GLOBAL_CHAT_LOCAL_KEY = "waldwachter_global_chat_v1";
+      const GUILDS_KEY = "waldwachter_guilds_v1";
+      const GUILD_CHATS_KEY = "waldwachter_guild_chats_v1";
+      const TUTORIAL_DONE_KEY = "waldwachter_tutorial_done_v1";
+
+      const TREE_CATEGORIES = [
+        { key: "atk", label: "ATK", icon: "⚔️", unit: "% ATK", baseCost: 90, baseGain: 4 },
+        { key: "hp", label: "HP", icon: "❤️", unit: "% HP", baseCost: 85, baseGain: 6 },
+        { key: "def", label: "Defence", icon: "🛡️", unit: "% DEF", baseCost: 85, baseGain: 5 },
+        { key: "skill", label: "Fähigkeiten-Schaden", icon: "✨", unit: "% Skill-DMG", baseCost: 110, baseGain: 5 },
+        { key: "pet", label: "Pet-Boost", icon: "🐾", unit: "% Pet-Stats", baseCost: 105, baseGain: 6 }
+      ];
+      const NODES_PER_BRANCH = 20;
+      function getTreeNodeSpec(catKey, tier) {
+        const cat = TREE_CATEGORIES.find(function (c) { return c.key === catKey; }) || TREE_CATEGORIES[0];
+        const t = Math.max(1, Math.min(NODES_PER_BRANCH, Number(tier) || 1));
+        const powerScaling = 1 + (t - 1) * 0.22 + (t >= 10 ? 0.45 : 0) + (t >= 15 ? 0.75 : 0) + (t === 20 ? 1.5 : 0);
+        const gain = Math.max(1, Math.round(cat.baseGain * powerScaling));
+        const cost = Math.round(cat.baseCost * Math.pow(1.42, t - 1) * (t >= 10 ? 1.25 : 1) * (t === 20 ? 1.6 : 1));
+        const titles = ["Keim","Wurzel","Spross","Ranke","Moos","Ast","Rinde","Hain","Licht","Kern","Runen","Sturm","Glut","Kristall","Titan","Älteste","Schlund","Krone","Astral","Weltenbaum"];
+        return { id: catKey + "_" + t, catKey, tier: t, name: titles[t - 1] + " " + cat.label, icon: cat.icon, unit: cat.unit, gain, cost };
+      }
+
+      const RARITY_TIERS = [
+        { key: "common", label: "Gewöhnlich", short: "Gew.", weight: 58, mult: 1.0, gachaWeight: 78.5 },
+        { key: "uncommon", label: "Ungewöhnlich", short: "Ungew.", weight: 23, mult: 1.55, gachaWeight: 16.4 },
+        { key: "rare", label: "Selten", short: "Selt.", weight: 11.5, mult: 2.4, gachaWeight: 3.85 },
+        { key: "epic", label: "Episch", short: "Ep.", weight: 5.2, mult: 3.9, gachaWeight: 0.98 },
+        { key: "legendary", label: "Legendär", short: "Leg.", weight: 1.85, mult: 6.4, gachaWeight: 0.22 },
+        { key: "mythic", label: "Mythisch", short: "Myth.", weight: 0.45, mult: 10.8, gachaWeight: 0.05 }
+      ];
+      function getRarityMeta(k) { return RARITY_TIERS.find(function (r) { return r.key === k; }) || RARITY_TIERS[0]; }
+      function rollWeighted(list, field) {
+        const total = list.reduce(function (a, b) { return a + (Number(b[field]) || 0); }, 0);
+        let r = Math.random() * (total || list.length);
+        for (let i = 0; i < list.length; i++) { r -= Number(list[i][field]) || 0; if (r <= 0) return list[i]; }
+        return list[0];
+      }
+      function rollRarityWithLuck(list, field, luckMode) {
+        if (luckMode === "100") return getRarityMeta("mythic");
+        if (luckMode === "50") {
+          const boosted = list.map(function (it) { return Object.assign({}, it, { _b: (it[field] || 0) * ((it.key === "mythic" || it.key === "legendary" || it.key === "epic") ? 3.2 : 0.45) }); });
+          return rollWeighted(boosted, "_b");
+        }
+        return rollWeighted(list, field);
+      }
+
+      const GEAR_SLOTS = [
+        { key: "weapon", name: "Waffe", svg: "⚔️" }, { key: "shield", name: "Schild", svg: "🛡️" },
+        { key: "helmet", name: "Helm", svg: "⛑️" }, { key: "armor", name: "Rüstung", svg: "🥋" },
+        { key: "gloves", name: "Handschuhe", svg: "🧤" }, { key: "boots", name: "Stiefel", svg: "🥾" },
+        { key: "belt", name: "Gürtel", svg: "🪢" }, { key: "cape", name: "Umhang", svg: "🧥" },
+        { key: "ring", name: "Ring", svg: "💍" }, { key: "amulet", name: "Amulett", svg: "📿" },
+        { key: "relic", name: "Relikt", svg: "🏺" }, { key: "charm", name: "Talisman", svg: "🍀" }
+      ];
+      const SKILLS = Array.from({ length: 35 }, function (_, i) {
+        const r = RARITY_TIERS[Math.min(5, Math.floor(i / 6))];
+        return { id: "sk_" + String(i + 1).padStart(2, "0"), name: "Wald-Skill #" + (i + 1), icon: ["🍄","⚡","🔥","❄️","🌟","🌪️","🛡️"][i % 7], vfx: ["spore","lightning","orb","slash","beam","wave","shield"][i % 7], rarity: r.key, cd: 4 + (i % 5), mult: Number((1.5 + i * 0.16).toFixed(2)) };
+      });
+      const PETS = Array.from({ length: 35 }, function (_, i) {
+        const r = RARITY_TIERS[Math.min(5, Math.floor(i / 6))];
+        return { id: "pt_" + String(i + 1).padStart(2, "0"), name: "Wald-Pet #" + (i + 1), icon: ["🦊","🦉","🐺","🐉","🦌","🐿️","🐢"][i % 7], rarity: r.key, atk: 8 + i * 2, hp: 40 + i * 9, def: 3 + i };
+      });
+      const COSMETICS = Array.from({ length: 20 }, function (_, i) {
+        const id = i === 19 ? "cos_snowflakes" : "cos_" + String(i + 1).padStart(2, "0");
+        return { id, name: i === 19 ? "Schneeflocken" : "Zierde #" + (i + 1), visual: i === 19 ? "snow" : ["hat","cape","aura","wings"][i % 4], color: ["#fde047","#4ade80","#60a5fa","#c084fc","#f87171"][i % 5], atkPct: 2 + (i % 6) * 2, goldPct: 3 + (i % 5) * 2, xpPct: 3 + (i % 5) * 2, isSnowflakes: i === 19 };
+      });
+      const DUNGEONS = [
+        { id: "crypt", name: "Krypta", theme: "crypt", rewardGems: 35, rewardGold: 450 },
+        { id: "swamp", name: "Sumpf", theme: "swamp", rewardGems: 45, rewardGold: 620 },
+        { id: "crystal", name: "Schlund", theme: "crystal", rewardGems: 60, rewardGold: 900 }
+      ];
+      const XMAS_QUESTS = [
+        { id: "xq_title", title: "Winterwache", target: 500, stat: "kills", rewardType: "title" },
+        { id: "xq_pet", title: "Schlittenruf", target: 120, stat: "lampsOpened", rewardType: "pet" },
+        { id: "xq_skill", title: "Sternenfall", target: 5, stat: "arenaWins", rewardType: "skill" },
+        { id: "xq_cos", title: "Ewiger Schnee", target: 10, stat: "questsCompleted", rewardType: "cosmetic" }
+      ];
+      const TUTORIAL_STEPS = [
+        { title: "Willkommen", body: "Dein Waldwaechter kaempft automatisch. Nutze Lampe, Skill-Tree, Skills, Pets, Gilde und Arena." },
+        { title: "Skill-Tree", body: "100 Knoten in 5 Kategorien (ATK, HP, Defence, Faehigkeiten-Schaden, Pet-Boost) – weiter hinten staerker und teurer." }
+      ];
+
+      function createInitialState() {
+        return {
+          nickname: "Waldwächter", playerCode: "PILZ-" + Math.floor(1000 + Math.random() * 9000),
+          level: 1, xp: 0, gold: 250, gems: 120, lamps: 12, lampLv: 1, lampXp: 0,
+          trainLv: 1, stage: 1, wave: 1, speed: 1, auto: true,
+          kills: 0, lampsOpened: 0, questsCompleted: 0, arenaWins: 0, arenaLosses: 0,
+          guildId: null, guildDonationsToday: 0, guildBossAttacksToday: 0, guildClaimedBossRewardId: 0,
+          adminUnlocked: false, adminLuckMode: "off",
+          equippedTitle: "beginner", unlockedTitles: ["beginner"],
+          treeActiveCat: "atk", treeRanks: { atk: 0, hp: 0, def: 0, skill: 0, pet: 0 },
+          sporeEssence: 0, prestigeCount: 0,
+          gear: {},
+          skills: SKILLS.map(function (s, idx) { return { id: s.id, lv: 1, owned: idx < 2 }; }),
+          pets: PETS.map(function (p) { return { id: p.id, lv: 1, owned: false, equipped: false }; }),
+          equippedSkills: [SKILLS[0].id, SKILLS[1].id, null, null],
+          cosmetics: COSMETICS.map(function (c) { return { id: c.id, owned: false, equipped: false }; }),
+          dungeonKeys: { crypt: 1, swamp: 0, crystal: 0 }, activeDungeonId: null, dungeonStage: 1,
+          quests: {}, chatMode: "global", chatSession: { joined: false, room: "", pass: "" },
+          xmasEvent: { claimedQuests: [], titleOwned: false, petOwned: false, petEquipped: false, skillOwned: false, cosOwned: false, cosEquipped: false }
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("waldwachter_sporen_chronik_v4") || localStorage.getItem("waldwachter_sporen_chronik_v3");
+          const base = createInitialState();
+          if (!raw) return base;
+          const p = JSON.parse(raw);
+          const s = Object.assign({}, base, p || {});
+          s.treeRanks = Object.assign({}, base.treeRanks, p && p.treeRanks ? p.treeRanks : {});
+          s.gear = Object.assign({}, base.gear, p && p.gear ? p.gear : {});
+          s.dungeonKeys = Object.assign({}, base.dungeonKeys, p && p.dungeonKeys ? p.dungeonKeys : {});
+          s.xmasEvent = Object.assign({}, base.xmasEvent, p && p.xmasEvent ? p.xmasEvent : {});
+          if (!Array.isArray(s.skills) || s.skills.length < 35) s.skills = base.skills;
+          if (!Array.isArray(s.pets) || s.pets.length < 35) s.pets = base.pets;
+          if (!Array.isArray(s.cosmetics) || s.cosmetics.length < 20) s.cosmetics = base.cosmetics;
+          return s;
+        } catch (_) { return createInitialState(); }
+      }
+
+      let state = loadState();
+      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {} }
+      function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (m) { return ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[m]; }); }
+      function setText(id, t) { const el = document.getElementById(id); if (el) el.textContent = String(t); }
+      function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add("active"); }
+      function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove("active"); }
+      window.openModal = openModal; window.closeModal = closeModal;
+      function toast(msg) {
+        let el = document.getElementById("gameToast");
+        if (!el) { el = document.createElement("div"); el.id = "gameToast"; el.className = "toast"; document.body.appendChild(el); }
+        el.textContent = msg; el.classList.add("show");
+        clearTimeout(window.__tt); window.__tt = setTimeout(function () { el.classList.remove("show"); }, 2000);
+      }
+
+      function calcTreeBonuses() {
+        const res = { atkPct: 0, hpPct: 0, defPct: 0, skillPct: 0, petPct: 0, totalNodes: 0 };
+        TREE_CATEGORIES.forEach(function (cat) {
+          const r = Number(state.treeRanks[cat.key]) || 0;
+          res.totalNodes += r;
+          let sum = 0;
+          for (let t = 1; t <= r; t++) sum += getTreeNodeSpec(cat.key, t).gain;
+          if (cat.key === "atk") res.atkPct = sum;
+          if (cat.key === "hp") res.hpPct = sum;
+          if (cat.key === "def") res.defPct = sum;
+          if (cat.key === "skill") res.skillPct = sum;
+          if (cat.key === "pet") res.petPct = sum;
+        });
+        return res;
+      }
+
+      function calcStats() {
+        const tb = calcTreeBonuses();
+        let atk = 18 + (state.level - 1) * 5 + (state.trainLv - 1) * 4;
+        let def = 8 + (state.level - 1) * 2 + (state.trainLv - 1) * 2;
+        let maxHp = 120 + (state.level - 1) * 18 + (state.trainLv - 1) * 12;
+
+        Object.keys(state.gear || {}).forEach(function (k) {
+          const g = state.gear[k]; if (!g || !g.lv) return;
+          const v = Math.round((8 + g.lv * 6) * getRarityMeta(g.rarity).mult);
+          if (k === "weapon" || k === "ring" || k === "relic") atk += v;
+          else if (k === "shield" || k === "armor" || k === "helmet") def += Math.round(v * 0.65);
+          else maxHp += Math.round(v * 2.4);
+        });
+
+        const petMult = 1 + tb.petPct / 100;
+        const eqPet = (state.pets || []).find(function (p) { return p.owned && p.equipped; });
+        if (eqPet) {
+          const pm = PETS.find(function (x) { return x.id === eqPet.id; });
+          if (pm) { atk += Math.round(pm.atk * petMult); maxHp += Math.round(pm.hp * petMult); def += Math.round(pm.def * petMult); }
+        }
+
+        let cosAtkPct = 0, auraColor = null, hasSnowflakes = false;
+        const eqCos = (state.cosmetics || []).filter(function (c) { return c.owned && c.equipped; }).map(function (c) { return COSMETICS.find(function (x) { return x.id === c.id; }); }).filter(Boolean);
+        eqCos.forEach(function (cm) { cosAtkPct += cm.atkPct || 0; auraColor = cm.color; if (cm.isSnowflakes) hasSnowflakes = true; });
+        if (state.xmasEvent && state.xmasEvent.cosOwned && state.xmasEvent.cosEquipped) hasSnowflakes = true;
+
+        atk = Math.round(atk * (1 + (tb.atkPct + cosAtkPct + (state.sporeEssence || 0) * 5) / 100));
+        def = Math.round(def * (1 + tb.defPct / 100));
+        maxHp = Math.round(maxHp * (1 + tb.hpPct / 100));
+        const skillMultBonus = 1 + tb.skillPct / 100;
+        const power = Math.round(atk * 2.4 + def * 1.8 + maxHp * 0.35 + tb.skillPct * 4 + tb.petPct * 3.5);
+        return { atk, def, maxHp, skillMultBonus, power, tb, auraColor, hasSnowflakes, eqCos };
+      }
+
+      function getEquippedTitle() {
+        if (state.equippedTitle === "owner") return { label: "OWNER", css: "owner-sparkle" };
+        if (state.equippedTitle === "xmas") return { label: "Merry Christmas", css: "xmas-sparkle" };
+        return { label: "Beginner", css: "" };
+      }
+
+      // Global Chat
+      let globalChatMessages = [];
+      let globalChatChannel = null;
+      try { globalChatMessages = JSON.parse(localStorage.getItem(GLOBAL_CHAT_LOCAL_KEY) || "[]") || []; } catch (_) {}
+      window.__globalChatBridge = {
+        receiveRemoteMessages: function (list) {
+          globalChatMessages = (list || []).slice(-60);
+          try { localStorage.setItem(GLOBAL_CHAT_LOCAL_KEY, JSON.stringify(globalChatMessages)); } catch (_) {}
+          setText("globalChatStatus", "🟢 Global Live (" + globalChatMessages.length + ")");
+          renderChat();
+        },
+        setStatus: function (ok) { setText("globalChatStatus", ok ? "🟢 Global Live" : "🟡 Lokal/Sync"); }
+      };
+      function renderChat() {
+        const box = document.getElementById("chatMsgs"); if (!box) return;
+        const msgs = (state.chatMode || "global") === "global" ? globalChatMessages : [];
+        box.innerHTML = msgs.length ? msgs.slice(-30).map(function (m) { return '<div><span class="chat-title-badge">' + esc(m.title || "Beginner") + '</span><b>' + esc(m.author) + ':</b> ' + esc(m.text) + '</div>'; }).join("") : '<div class="sub-muted">Noch keine Nachrichten.</div>';
+        box.scrollTop = box.scrollHeight;
+      }
+
+      // Canvas Battle
+      const canvas = document.getElementById("gameCanvas"), ctx = canvas ? canvas.getContext("2d") : null;
+      let canvasW = 360, canvasH = 220;
+      const combat = { heroHp: 120, enemyHp: 100, enemyMaxHp: 100, stageTimer: 30, heroAttackTimer: 0, enemyAttackTimer: 0, heroSwing: 0, enemySwing: 0, hitFlash: 0, heroHitFlash: 0, enemyKnockback: 0, heroKnockback: 0, screenShake: 0, cooldowns: [0,0,0,0], skillAnims: [], sparks: [], floats: [], logs: [], dmgTotal: 0, dmgElapsed: 0, lastTick: performance.now() };
+      function resetEnemy() { const isBoss = state.wave === 5; combat.enemyMaxHp = Math.round((85 + state.stage * 38) * (isBoss ? 2.1 : 1)); combat.enemyHp = combat.enemyMaxHp; combat.stageTimer = 30; }
+      function resizeCanvas() {
+        if (!canvas || !ctx) return;
+        const r = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : null;
+        canvasW = Math.max(320, Math.round((r && r.width) || 360)); canvasH = Math.max(220, Math.round((r && r.height) || 220));
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(canvasW * dpr); canvas.height = Math.round(canvasH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      function spawnSparks(x, y, color, n) { for (let i = 0; i < (n || 10); i++) { const a = (Math.PI * 2 * i) / (n || 10); const sp = 45 + Math.random() * 110; combat.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, r: 2.3, color, life: 0.45, maxLife: 0.45 }); } }
+      function spawnFloat(text, x, y, color) { combat.floats.push({ text, x, y, color, life: 0.85, maxLife: 0.85 }); }
+      function castSkillSlot(idx) {
+        const id = state.equippedSkills[idx]; if (!id || combat.cooldowns[idx] > 0) return;
+        const m = SKILLS.find(function (s) { return s.id === id; }); if (!m) return;
+        const st = calcStats();
+        const dmg = Math.round(st.atk * m.mult * st.skillMultBonus);
+        combat.enemyHp -= dmg; combat.dmgTotal += dmg; combat.cooldowns[idx] = m.cd;
+        combat.hitFlash = 0.28; combat.enemyKnockback = 18; combat.screenShake = 7;
+        combat.skillAnims.push({ vfx: m.vfx, color: "#38bdf8", life: 0.8, maxLife: 0.8 });
+        spawnSparks(canvasW * 0.74, canvasH * 0.58, "#38bdf8", 16);
+        spawnFloat("-" + dmg, 0.74, 0.38, "#fde047");
+        combat.logs.unshift("✨ " + m.name + ": -" + dmg);
+        checkEnemyDefeated();
+      }
+      function checkEnemyDefeated() {
+        if (combat.enemyHp > 0) return;
+        state.kills += 1; state.gold += 28 + state.stage * 12; state.xp += 35 + state.stage * 14;
+        const need = Math.max(100, state.level * 520);
+        while (state.xp >= need) { state.xp -= need; state.level += 1; }
+        if (state.wave >= 5) { state.wave = 1; state.stage += 1; } else state.wave += 1;
+        combat.heroHp = Math.min(calcStats().maxHp, combat.heroHp + Math.round(calcStats().maxHp * 0.12));
+        resetEnemy();
+      }
+      function tickCombat(dtRaw) {
+        const dt = dtRaw * (state.speed === 2 ? 2 : 1);
+        const st = calcStats();
+        combat.stageTimer = Math.max(0, combat.stageTimer - dt);
+        combat.heroAttackTimer = Math.max(0, combat.heroAttackTimer - dt);
+        combat.enemyAttackTimer = Math.max(0, combat.enemyAttackTimer - dt);
+        combat.heroSwing = Math.max(0, combat.heroSwing - dtRaw * 3.8);
+        combat.enemySwing = Math.max(0, combat.enemySwing - dtRaw * 3.6);
+        combat.hitFlash = Math.max(0, combat.hitFlash - dtRaw * 2.2);
+        combat.heroHitFlash = Math.max(0, combat.heroHitFlash - dtRaw * 2.4);
+        combat.enemyKnockback = Math.max(0, combat.enemyKnockback - dtRaw * 46);
+        combat.heroKnockback = Math.max(0, combat.heroKnockback - dtRaw * 42);
+        combat.screenShake = Math.max(0, combat.screenShake - dtRaw * 28);
+        combat.dmgElapsed += dt;
+        for (let i = 0; i < 4; i++) { combat.cooldowns[i] = Math.max(0, combat.cooldowns[i] - dt); if (state.auto && state.equippedSkills[i] && combat.cooldowns[i] <= 0) castSkillSlot(i); }
+        if (combat.heroAttackTimer <= 0) {
+          combat.heroAttackTimer = 1.05; combat.heroSwing = 1; combat.hitFlash = 0.2; combat.enemyKnockback = 10;
+          const dmg = Math.max(1, Math.round(st.atk * (0.95 + Math.random() * 0.15)));
+          combat.enemyHp -= dmg; combat.dmgTotal += dmg;
+          spawnSparks(canvasW * 0.72, canvasH * 0.6, "#fde047", 8); spawnFloat("-" + dmg, 0.72, 0.48, "#fff");
+          checkEnemyDefeated();
+        }
+        if (combat.enemyAttackTimer <= 0) {
+          combat.enemyAttackTimer = 1.45; combat.enemySwing = 1; combat.heroKnockback = 8;
+          const dmg = Math.max(2, Math.round((9 + state.stage * 3.5) * (state.wave === 5 ? 1.5 : 1) - st.def * 0.35));
+          combat.heroHp -= dmg; combat.heroHitFlash = 0.24;
+          spawnSparks(canvasW * 0.26, canvasH * 0.62, "#f87171", 7); spawnFloat("-" + dmg, 0.26, 0.5, "#fca5a5");
+          if (combat.heroHp <= 0) { state.wave = 1; combat.heroHp = st.maxHp; resetEnemy(); }
+        }
+        if (combat.stageTimer <= 0) { state.wave = 1; combat.heroHp = st.maxHp; resetEnemy(); }
+        combat.skillAnims = combat.skillAnims.filter(function (a) { a.life -= dtRaw; return a.life > 0; });
+        combat.sparks = combat.sparks.filter(function (p) { p.life -= dtRaw; p.x += p.vx * dtRaw; p.y += p.vy * dtRaw; p.vy += 260 * dtRaw; return p.life > 0; });
+        combat.floats = combat.floats.filter(function (f) { f.life -= dtRaw; f.y -= dtRaw * 0.14; return f.life > 0; });
+      }
+
+      function drawScene(now) {
+        if (!ctx) return;
+        const t = (now || performance.now()) * 0.001, groundY = canvasH * 0.76, st = calcStats();
+        ctx.save();
+        if (combat.screenShake > 0.2) ctx.translate((Math.random() - 0.5) * combat.screenShake, (Math.random() - 0.5) * combat.screenShake);
+        const sky = ctx.createLinearGradient(0, 0, 0, groundY); sky.addColorStop(0, "#38bdf8"); sky.addColorStop(0.6, "#bae6fd"); sky.addColorStop(1, "#fef9c3");
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, canvasW, groundY);
+        const gGrad = ctx.createLinearGradient(0, groundY, 0, canvasH); gGrad.addColorStop(0, "#4ade80"); gGrad.addColorStop(1, "#14532d");
+        ctx.fillStyle = gGrad; ctx.fillRect(0, groundY, canvasW, canvasH - groundY);
+
+        const heroX = canvasW * 0.25 + combat.heroSwing * 38 - combat.heroKnockback;
+        const enemyX = canvasW * 0.74 + combat.enemyKnockback - combat.enemySwing * 28;
+        const isBoss = state.wave === 5;
+
+        // Pilz-Held
+        ctx.save(); ctx.translate(heroX, groundY - 12 + Math.sin(t * 4.6) * 3); ctx.rotate(combat.heroSwing * 0.28 - combat.heroKnockback * 0.012);
+        if (st.auraColor) { ctx.fillStyle = st.auraColor; ctx.globalAlpha = 0.24; ctx.beginPath(); ctx.arc(0, -18, 36, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+        ctx.fillStyle = combat.heroHitFlash > 0 ? "#fecaca" : "#fef3c7"; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.roundRect(-13, -16, 26, 28, 9); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#1f2937"; ctx.beginPath(); ctx.arc(-5, -3, 2.5, 0, Math.PI * 2); ctx.arc(6, -3, 2.5, 0, Math.PI * 2); ctx.fill();
+        const cap = ctx.createLinearGradient(0, -48, 0, -10); cap.addColorStop(0, combat.heroHitFlash > 0 ? "#fff" : "#f87171"); cap.addColorStop(1, "#b91c1c");
+        ctx.fillStyle = cap; ctx.strokeStyle = "#7f1d1d"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-26, -12); ctx.bezierCurveTo(-26, -42, 26, -42, 26, -12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-11, -24, 5, 0, Math.PI * 2); ctx.arc(5, -31, 4.2, 0, Math.PI * 2); ctx.arc(15, -21, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // Gegner / Boss
+        ctx.save(); ctx.translate(enemyX, groundY - 12 - Math.sin(t * 3.8) * 3); ctx.rotate(-combat.enemySwing * 0.25 + combat.enemyKnockback * 0.012); ctx.scale(isBoss ? 1.32 : 1, isBoss ? 1.32 : 1);
+        ctx.fillStyle = combat.hitFlash > 0 ? "#fde047" : (isBoss ? "#7e22ce" : "#65a30d"); ctx.strokeStyle = "#1a2e05"; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-24, 10); ctx.bezierCurveTo(-28, -32, -10, -42, 0, -34); ctx.bezierCurveTo(10, -42, 28, -32, 24, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+        if (isBoss) { ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.moveTo(-14, -30); ctx.lineTo(-22, -48); ctx.lineTo(0, -52); ctx.lineTo(22, -48); ctx.lineTo(14, -30); ctx.closePath(); ctx.fill(); }
+        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-8, -11, 4.5, 0, Math.PI * 2); ctx.arc(8, -11, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        if (st.hasSnowflakes) { ctx.fillStyle = "rgba(255,255,255,0.8)"; for (let s = 0; s < 14; s++) { ctx.beginPath(); ctx.arc((s * 33 + t * 12) % canvasW, (t * 28 + s * 19) % groundY, 2.2, 0, Math.PI * 2); ctx.fill(); } }
+        combat.skillAnims.forEach(function (a) { const p = 1 - a.life / a.maxLife; ctx.save(); ctx.globalAlpha = 1 - p; ctx.strokeStyle = a.color; ctx.lineWidth = 5 * (1 - p); ctx.beginPath(); ctx.arc(enemyX, groundY - 24, 14 + p * 52, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); });
+        combat.sparks.forEach(function (p) { ctx.save(); ctx.globalAlpha = p.life / p.maxLife; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
+        combat.floats.forEach(function (f) { ctx.save(); ctx.globalAlpha = f.life / f.maxLife; ctx.font = "900 14px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = f.color; ctx.fillText(f.text, f.x * canvasW, f.y * canvasH); ctx.restore(); });
+        ctx.restore();
+      }
+
+      // Skill-Tree
+      function buyTreeNode(catKey, tier) {
+        const cur = Number(state.treeRanks[catKey]) || 0;
+        if (tier !== cur + 1) return toast("Erst vorherige Tiefe freischalten!");
+        const spec = getTreeNodeSpec(catKey, tier);
+        if (state.gold < spec.cost) return toast("Nicht genug Gold (" + spec.cost + " 🪙)!");
+        state.gold -= spec.cost; state.treeRanks[catKey] = tier;
+        saveState(); renderAll(); toast(spec.name + " +" + spec.gain + spec.unit + "!");
+      }
+      window.buyTreeNode = buyTreeNode;
+      function renderSkillTree() {
+        const tb = calcTreeBonuses();
+        setText("treeTotalBadge", tb.totalNodes + "/100");
+        document.getElementById("treeSummaryStrip").innerHTML = [["⚔️ ATK","+"+tb.atkPct+"%"],["❤️ HP","+"+tb.hpPct+"%"],["🛡️ DEF","+"+tb.defPct+"%"],["✨ Skill","+"+tb.skillPct+"%"],["🐾 Pet","+"+tb.petPct+"%"]].map(function (x) { return '<div class="tree-sum-pill">' + x[0] + '<b>' + x[1] + '</b></div>'; }).join("");
+        const cat = state.treeActiveCat || "atk", rank = Number(state.treeRanks[cat]) || 0;
+        const nextSpec = rank < NODES_PER_BRANCH ? getTreeNodeSpec(cat, rank + 1) : null;
+        const buyBtn = document.getElementById("buyNextTreeNodeBtn");
+        if (buyBtn) { buyBtn.textContent = nextSpec ? ("Tiefe " + nextSpec.tier + " (" + nextSpec.cost + " 🪙)") : "MAX (20/20)"; buyBtn.disabled = !nextSpec || state.gold < nextSpec.cost; }
+        const vp = document.getElementById("skillTreeViewport"); if (!vp) return;
+        const rows = [];
+        for (let t = 1; t <= NODES_PER_BRANCH; t++) {
+          const sp = getTreeNodeSpec(cat, t), un = t <= rank, nx = t === rank + 1;
+          rows.push('<div class="tree-tier-row" id="tree_tier_' + t + '">' + (t > 1 ? '<div class="tree-connector ' + (un ? 'unlocked' : '') + '"></div>' : '') + '<div class="tree-node-card ' + (un ? 'unlocked' : nx ? 'next-node' : 'locked') + '"><div><div class="tree-node-title">' + sp.icon + ' Tiefe ' + t + ' • ' + esc(sp.name) + '</div><div class="tree-node-meta">+' + sp.gain + sp.unit + ' • ' + sp.cost + ' 🪙</div></div>' + (un ? '<span class="badge-chip badge-green">Aktiv</span>' : nx ? '<button class="game-btn btn-gold btn-sm" type="button" ' + (state.gold >= sp.cost ? '' : 'disabled') + ' onclick="window.buyTreeNode(\'' + cat + '\',' + t + ')">Lernen</button>' : '<span class="badge-chip">Gesperrt</span>') + '</div></div>');
+        }
+        vp.innerHTML = rows.join("");
+      }
+
+      // Lamp & Gacha
+      let pendingLampQueue = [];
+      function openLamps(count) {
+        if (state.lamps < count) return toast("Nicht genug Lampen!");
+        state.lamps -= count; state.lampsOpened += count;
+        for (let i = 0; i < count; i++) {
+          state.lampXp += 1; if (state.lampXp >= state.lampLv * 15) { state.lampXp = 0; state.lampLv += 1; }
+          const slot = GEAR_SLOTS[Math.floor(Math.random() * GEAR_SLOTS.length)];
+          const r = rollRarityWithLuck(RARITY_TIERS, "weight", state.adminLuckMode || "off");
+          pendingLampQueue.push({ slot: slot.key, rarity: r.key, lv: Math.max(1, state.level + Math.floor(Math.random() * 2)), sellGold: Math.round((18 + state.level * 6) * r.mult) });
+        }
+        saveState(); renderAll(); showNextLamp();
+      }
+      function showNextLamp() {
+        if (!pendingLampQueue.length) { closeModal("lampCompareModal"); return; }
+        const it = pendingLampQueue[0], slot = GEAR_SLOTS.find(function (s) { return s.key === it.slot; }) || GEAR_SLOTS[0], r = getRarityMeta(it.rarity);
+        setText("lampQueueCount", pendingLampQueue.length);
+        document.getElementById("lampCompareBody").innerHTML = '<div class="compare-verdict">Verkauf: +' + it.sellGold + ' 🪙</div><div class="compare-card"><h4>Slot</h4><div style="font-size:24px;">' + slot.svg + '</div><div>' + slot.name + '</div></div><div class="compare-card"><h4>Neu</h4><div style="font-size:24px;">' + r.short + '</div><div>Lv.' + it.lv + '</div></div>';
+        openModal("lampCompareModal");
+      }
+      window.sellPendingLampItem = function () { const it = pendingLampQueue.shift(); if (it) state.gold += it.sellGold; saveState(); renderAll(); showNextLamp(); };
+      document.getElementById("lampSellBtn").onclick = window.sellPendingLampItem;
+      document.getElementById("lampEquipBtn").onclick = function () { const it = pendingLampQueue.shift(); if (it) state.gear[it.slot] = { rarity: it.rarity, lv: it.lv }; saveState(); renderAll(); showNextLamp(); };
+      window.buyShopItem = function (id) {
+        if (id === "lamps5") { if (state.gems < 90) return toast("90 💎 nötig"); state.gems -= 90; state.lamps += 5; }
+        else if (id === "keyCrypt") { if (state.gems < 40) return toast("40 💎 nötig"); state.gems -= 40; state.dungeonKeys.crypt += 1; }
+        else if (id === "goldPack") { if (state.gems < 35) return toast("35 💎 nötig"); state.gems -= 35; state.gold += 1500; }
+        saveState(); renderAll();
+      };
+      function rollGacha(type, count, cost) {
+        if (state.gems < cost) return toast(cost + " 💎 nötig");
+        state.gems -= cost; const hits = [];
+        for (let i = 0; i < count; i++) {
+          const r = rollRarityWithLuck(RARITY_TIERS, "gachaWeight", state.adminLuckMode || "off");
+          if (type === "skill") { const pool = SKILLS.filter(function (s) { return s.rarity === r.key; }); const pick = pool[Math.floor(Math.random() * pool.length)] || SKILLS[0]; const st = state.skills.find(function (x) { return x.id === pick.id; }); if (st) { if (st.owned) st.lv += 1; st.owned = true; } hits.push(pick.icon + " " + pick.name); }
+          else { const pool = PETS.filter(function (p) { return p.rarity === r.key; }); const pick = pool[Math.floor(Math.random() * pool.length)] || PETS[0]; const st = state.pets.find(function (x) { return x.id === pick.id; }); if (st) { if (st.owned) st.lv += 1; st.owned = true; } hits.push(pick.icon + " " + pick.name); }
+        }
+        setText("gachaLog", "Gezogen: " + hits.join(", ")); saveState(); renderAll();
+      }
+      window.toggleEquipSkill = function (id) { const idx = state.equippedSkills.indexOf(id); if (idx >= 0) state.equippedSkills[idx] = null; else { const e = state.equippedSkills.indexOf(null); if (e >= 0) state.equippedSkills[e] = id; else state.equippedSkills[0] = id; } saveState(); renderAll(); };
+      window.toggleEquipPet = function (id) { state.pets.forEach(function (p) { p.equipped = p.id === id ? !p.equipped : false; }); saveState(); renderAll(); };
+
+      function renderAll() {
+        const st = calcStats();
+        setText("lvBadge", "Lv " + state.level); setText("heroNameText", state.nickname); setText("powerText", "⚔️ " + st.power);
+        setText("hpInlineText", "❤️ " + Math.max(0, Math.round(combat.heroHp)) + "/" + st.maxHp);
+        setText("goldText", state.gold); setText("gemsText", state.gems); setText("lampsText", state.lamps); setText("lampCountInline", state.lamps); setText("lampPull1Count", state.lamps);
+        setText("lampLvText", state.lampLv); setText("lampXpText", state.lampXp + "/" + (state.lampLv * 15));
+        document.getElementById("lampXpFill").style.width = Math.min(100, (state.lampXp / (state.lampLv * 15)) * 100) + "%";
+        setText("stageText", "Normal " + state.stage + "-" + state.wave + " • " + Math.ceil(combat.stageTimer) + "s");
+        setText("trainCostText", Math.round(120 * Math.pow(1.22, state.trainLv - 1)));
+        setText("dpsValueText", Math.round(combat.dmgTotal / Math.max(1, combat.dmgElapsed)) + "/s");
+        document.getElementById("speedBtn").textContent = state.speed === 2 ? "2x" : "1x";
+        document.getElementById("autoBtn").innerHTML = state.auto ? "AUTO<br>ON" : "AUTO<br>OFF";
+
+        document.getElementById("gearGrid").innerHTML = GEAR_SLOTS.map(function (sl) { const g = state.gear[sl.key] || { rarity: "common", lv: 0 }; return '<div class="gear-slot rarity-' + g.rarity + '"><span class="gear-lv-badge">Lv.' + g.lv + '</span><span style="font-size:18px;">' + sl.svg + '</span><span class="gear-slot-name">' + sl.name + '</span></div>'; }).join("");
+        document.getElementById("skillSlots").innerHTML = state.equippedSkills.map(function (id, i) { const m = SKILLS.find(function (s) { return s.id === id; }); const cd = combat.cooldowns[i] || 0; return '<button class="skill-slot-btn" type="button" data-cast="' + i + '">' + (m ? m.icon : "+") + (cd > 0 ? '<span class="skill-cd-overlay">' + cd.toFixed(1) + '</span>' : '') + '</button>'; }).join("");
+        document.querySelectorAll("#skillSlots [data-cast]").forEach(function (b) { b.onclick = function () { castSkillSlot(Number(b.dataset.cast)); }; });
+
+        document.getElementById("skillsList").innerHTML = SKILLS.map(function (m) { const s = state.skills.find(function (x) { return x.id === m.id; }) || { owned: false, lv: 1 }; const eq = state.equippedSkills.indexOf(m.id) >= 0; return '<div class="item-row"><div class="item-icon">' + m.icon + '</div><div class="item-info"><div class="item-title">' + esc(m.name) + ' • Lv.' + s.lv + '</div></div>' + (s.owned ? '<button class="game-btn ' + (eq ? 'btn-red' : 'btn-green') + ' btn-sm" type="button" onclick="window.toggleEquipSkill(\'' + m.id + '\')">' + (eq ? 'Ab' : 'Aus') + '</button>' : '<span class="badge-chip">Gesperrt</span>') + '</div>'; }).join("");
+        document.getElementById("petsList").innerHTML = PETS.map(function (pm) { const p = state.pets.find(function (x) { return x.id === pm.id; }) || { owned: false, equipped: false, lv: 1 }; return '<div class="item-row"><div class="item-icon">' + pm.icon + '</div><div class="item-info"><div class="item-title">' + esc(pm.name) + ' • Lv.' + p.lv + '</div></div>' + (p.owned ? '<button class="game-btn ' + (p.equipped ? 'btn-red' : 'btn-green') + ' btn-sm" type="button" onclick="window.toggleEquipPet(\'' + pm.id + '\')">' + (p.equipped ? 'Ab' : 'Aus') + '</button>' : '<span class="badge-chip">Gesperrt</span>') + '</div>'; }).join("");
+
+        document.getElementById("guildContent").innerHTML = state.guildId ? '<div class="item-title">🏰 Gilde aktiv</div>' : '<div class="chat-row"><input id="guildNameInput" class="chat-input" placeholder="Gildenname" /><button id="createGuildBtn" class="game-btn btn-green btn-sm" type="button">Gründen (100 🪙)</button></div>';
+        const cg = document.getElementById("createGuildBtn"); if (cg) cg.onclick = function () { const n = (document.getElementById("guildNameInput").value || "").trim(); if (!n || state.gold < 100) return toast("Name & 100 🪙 nötig"); state.gold -= 100; state.guildId = "g_" + Date.now(); saveState(); renderAll(); toast("Gilde gegründet!"); };
+
+        document.getElementById("statsOverviewGrid").innerHTML = '<div class="stat-box">ATK<b>' + st.atk + '</b></div><div class="stat-box">DEF<b>' + st.def + '</b></div><div class="stat-box">HP<b>' + st.maxHp + '</b></div><div class="stat-box">Skill-DMG<b>x' + st.skillMultBonus.toFixed(2) + '</b></div><div class="stat-box">Pet-Boost<b>+' + st.tb.petPct + '%</b></div><div class="stat-box">Kills<b>' + state.kills + '</b></div>';
+        renderSkillTree(); renderChat();
+      }
+
+      function bindEvents() {
+        document.querySelectorAll(".dock-btn[data-tab]").forEach(function (b) { b.onclick = function () { document.querySelectorAll(".dock-btn").forEach(function (x) { x.classList.toggle("active", x === b); }); document.querySelectorAll(".tab-view").forEach(function (v) { v.classList.toggle("active", v.id === "tab-" + b.dataset.tab); }); }; });
+        document.querySelectorAll(".subtab-btn[data-parent][data-subtab]").forEach(function (b) { b.onclick = function () { b.parentElement.querySelectorAll(".subtab-btn").forEach(function (x) { x.classList.toggle("active", x === b); }); const p = b.dataset.parent, sub = b.dataset.subtab; if (p === "companions") { document.getElementById("subpanel-skills").classList.toggle("active", sub === "skills"); document.getElementById("subpanel-pets").classList.toggle("active", sub === "pets"); } else if (p === "stats") { document.getElementById("subpanel-guild").classList.toggle("active", sub === "guild"); document.getElementById("subpanel-stats-overview").classList.toggle("active", sub === "stats-overview"); } else if (p === "market") { document.getElementById("subpanel-gacha").classList.toggle("active", sub === "gacha"); document.getElementById("subpanel-shop").classList.toggle("active", sub === "shop"); } else if (p === "profile") { ["profile-name","profile-title","profile-cosmetics"].forEach(function (id) { document.getElementById("subpanel-" + id).classList.toggle("active", id === sub); }); } }; });
+        document.querySelectorAll(".tree-cat-btn[data-treecat]").forEach(function (b) { b.onclick = function () { state.treeActiveCat = b.dataset.treecat; document.querySelectorAll(".tree-cat-btn").forEach(function (x) { x.classList.toggle("active", x === b); }); saveState(); renderSkillTree(); }; });
+        document.getElementById("buyNextTreeNodeBtn").onclick = function () { const c = state.treeActiveCat || "atk"; buyTreeNode(c, (state.treeRanks[c] || 0) + 1); };
+        document.getElementById("treeJumpEndBtn").onclick = function () { const el = document.getElementById("tree_tier_20"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); };
+        document.getElementById("speedBtn").onclick = function () { state.speed = state.speed === 2 ? 1 : 2; saveState(); renderAll(); };
+        document.getElementById("autoBtn").onclick = function () { state.auto = !state.auto; saveState(); renderAll(); };
+        document.getElementById("saveBtn").onclick = function () { saveState(); toast("Gespeichert!"); };
+        document.getElementById("resetBtn").onclick = function () { localStorage.removeItem(STORAGE_KEY); state = createInitialState(); combat.heroHp = calcStats().maxHp; resetEnemy(); saveState(); renderAll(); };
+        document.getElementById("buyLampsBtn").onclick = function () { window.buyShopItem("lamps5"); };
+        document.getElementById("pullLamp1Btn").onclick = function () { openLamps(1); };
+        document.getElementById("pullLamp10Btn").onclick = function () { openLamps(10); };
+        document.getElementById("trainBtn").onclick = function () { const cost = Math.round(120 * Math.pow(1.22, state.trainLv - 1)); if (state.gold < cost) return toast("Nicht genug Gold"); state.gold -= cost; state.trainLv += 1; saveState(); renderAll(); };
+        document.getElementById("gachaSkill1Btn").onclick = function () { rollGacha("skill", 1, 25); };
+        document.getElementById("gachaSkill10Btn").onclick = function () { rollGacha("skill", 10, 220); };
+        document.getElementById("gachaPet1Btn").onclick = function () { rollGacha("pet", 1, 30); };
+        document.getElementById("gachaPet10Btn").onclick = function () { rollGacha("pet", 10, 260); };
+        document.getElementById("heroProfileBtn").onclick = function () {
+          setText("profileCodeText", state.playerCode); setText("profileTitleText", getEquippedTitle().label);
+          document.getElementById("profileNameInput").value = state.nickname;
+          document.getElementById("titlesList").innerHTML = [{ k:"beginner", l:"Beginner" }, { k:"xmas", l:"Merry Christmas" }, { k:"owner", l:"OWNER" }].map(function (t) { return '<div class="item-row"><div class="item-title">' + t.l + '</div><button class="game-btn btn-green btn-sm" type="button" onclick="window.equipTitle(\'' + t.k + '\')">Wählen</button></div>'; }).join("");
+          document.getElementById("cosmeticsList").innerHTML = COSMETICS.map(function (c) { const st = state.cosmetics.find(function (x) { return x.id === c.id; }) || { owned: false }; return '<div class="item-row"><div class="item-title">' + esc(c.name) + '</div><button class="game-btn btn-blue btn-sm" type="button" onclick="window.toggleCos(\'' + c.id + '\')">' + (st.owned ? 'Toggle' : 'Freischalten') + '</button></div>'; }).join("");
+          openModal("profileModal");
+        };
+        window.equipTitle = function (k) { state.equippedTitle = k; saveState(); renderAll(); toast("Titel gesetzt!"); };
+        window.toggleCos = function (id) { const c = state.cosmetics.find(function (x) { return x.id === id; }); if (c) { c.owned = true; c.equipped = !c.equipped; } saveState(); renderAll(); };
+        document.getElementById("saveProfileNameBtn").onclick = function () { const v = (document.getElementById("profileNameInput").value || "").trim(); if (v) { state.nickname = v; saveState(); renderAll(); toast("Name gespeichert!"); } };
+        document.getElementById("ownerCodeRedeemBtn").onclick = function () { const raw = (document.getElementById("ownerCodeInput").value || "").trim(); if (raw === "Falkoscm") { state.adminUnlocked = true; saveState(); closeModal("profileModal"); openModal("adminModal"); toast("Admin aktiv!"); } else if (raw.toLowerCase() === "pilz-euy8") { state.equippedTitle = "owner"; saveState(); renderAll(); toast("OWNER aktiv!"); } else toast("Ungültiger Code."); };
+        document.getElementById("adminGiveGemsBtn").onclick = function () { state.gems += 500; saveState(); renderAll(); };
+        document.getElementById("adminGiveGoldBtn").onclick = function () { state.gold += 2000; saveState(); renderAll(); };
+        document.getElementById("adminLuck50Btn").onclick = function () { state.adminLuckMode = "50"; saveState(); renderAll(); };
+        document.getElementById("adminLuck100Btn").onclick = function () { state.adminLuckMode = "100"; saveState(); renderAll(); };
+        document.getElementById("adminLuckOffBtn").onclick = function () { state.adminLuckMode = "off"; saveState(); renderAll(); };
+        document.getElementById("openQuestsBtn").onclick = function () { document.getElementById("questsList").innerHTML = [1,2,3,4,5].map(function (id) { return '<div class="item-row"><div class="item-info"><div class="item-title">Quest #' + id + '</div></div><button class="game-btn btn-green btn-sm" type="button" onclick="window.claimQ(' + id + ')">+20 💎</button></div>'; }).join(""); openModal("questsModal"); };
+        window.claimQ = function (id) { state.gems += 20; state.questsCompleted += 1; saveState(); renderAll(); toast("Quest #" + id + " abgeholt!"); };
+        document.getElementById("openDungeonBtn").onclick = function () { document.getElementById("dungeonList").innerHTML = DUNGEONS.map(function (d) { return '<div class="item-row"><div class="item-info"><div class="item-title">' + d.name + '</div></div><button class="game-btn btn-purple btn-sm" type="button" onclick="window.startDg(\'' + d.id + '\')">Start</button></div>'; }).join(""); openModal("dungeonModal"); };
+        window.startDg = function (id) { state.activeDungeonId = id; state.wave = 5; resetEnemy(); closeModal("dungeonModal"); toast("Dungeon-Boss!"); };
+        document.getElementById("openLbBtn").onclick = function () { document.getElementById("lbList").innerHTML = '<div class="item-row"><div class="item-title">#1 ' + esc(state.nickname) + ' • ⚔️ ' + calcStats().power + '</div></div>'; openModal("lbModal"); };
+        document.getElementById("openArenaBtn").onclick = function () { openModal("arenaModal"); };
+        document.getElementById("arenaStartBtn").onclick = function () { if (state.gems < 30) return toast("30 💎 nötig"); state.gems -= 30; if (Math.random() < 0.65) { state.gems += 45; state.arenaWins += 1; toast("Sieg! +45 💎"); } else toast("Niederlage"); saveState(); renderAll(); };
+        document.getElementById("openEventBtn").onclick = function () { setText("eventCountdownText", "🎄 Weihnachts-Event 2026/27 aktiv!"); document.getElementById("eventQuestsList").innerHTML = XMAS_QUESTS.map(function (q) { return '<div class="item-row"><div class="item-title">' + q.title + ' (' + q.target + ')</div><button class="game-btn btn-green btn-sm" type="button" onclick="window.claimXq(\'' + q.id + '\')">Abholen</button></div>'; }).join(""); openModal("eventModal"); };
+        window.claimXq = function (id) { if (id === "xq_title") state.equippedTitle = "xmas"; if (id === "xq_cos") state.cosmetics[19].owned = state.cosmetics[19].equipped = true; saveState(); renderAll(); toast("Event-Belohnung!"); };
+        document.getElementById("openPrestigeBtn").onclick = function () { document.getElementById("prestigeBody").innerHTML = '<div class="item-row"><div class="item-title">Essenz: ' + state.sporeEssence + '</div><button class="game-btn btn-purple btn-sm" type="button" id="doP">Aufsteigen</button></div>'; document.getElementById("doP").onclick = function () { state.sporeEssence += 1; state.level = 1; state.stage = 1; saveState(); renderAll(); closeModal("prestigeModal"); }; openModal("prestigeModal"); };
+        document.getElementById("openBackupBtn").onclick = function () { openModal("backupModal"); };
+        document.getElementById("exportBackupBtn").onclick = function () { document.getElementById("backupCodeArea").value = btoa(unescape(encodeURIComponent(JSON.stringify(state)))); toast("Exportiert!"); };
+        document.getElementById("importBackupBtn").onclick = function () { const r = document.getElementById("backupCodeArea").value.trim(); if (!r) return; state = Object.assign({}, createInitialState(), JSON.parse(decodeURIComponent(escape(atob(r))))); saveState(); renderAll(); closeModal("backupModal"); };
+        document.getElementById("openSetsBtn").onclick = function () { document.getElementById("setsBody").innerHTML = '<div class="item-row"><div class="item-title">Wald-Rüstung & Schmuck-Harmonie aktiv</div></div>'; openModal("setsModal"); };
+        document.getElementById("openTutorialBtn").onclick = function () { setText("tutStepTitle", TUTORIAL_STEPS[0].title); setText("tutStepBody", TUTORIAL_STEPS[0].body); openModal("tutorialModal"); };
+        window.skipTutorial = function () { localStorage.setItem(TUTORIAL_DONE_KEY, "1"); closeModal("tutorialModal"); };
+        document.getElementById("tutSkipBtn").onclick = window.skipTutorial;
+        document.getElementById("tutPrevBtn").onclick = function () { setText("tutStepBody", TUTORIAL_STEPS[0].body); };
+        document.getElementById("tutNextBtn").onclick = window.skipTutorial;
+        document.getElementById("chatToggleBtn").onclick = function () { const o = document.getElementById("chatPanel").classList.toggle("open"); setText("chatArrow", o ? "▼" : "▲"); };
+        document.getElementById("chatSendBtn").onclick = function () { const i = document.getElementById("chatMsgInput"); const t = (i.value || "").trim(); if (!t) return; const p = { author: state.nickname, title: getEquippedTitle().label, text: t, ts: Date.now() }; globalChatMessages.push(p); localStorage.setItem(GLOBAL_CHAT_LOCAL_KEY, JSON.stringify(globalChatMessages.slice(-60))); if (window.__globalChatBridge && window.__globalChatBridge.sendRemoteMessage) window.__globalChatBridge.sendRemoteMessage(p); i.value = ""; renderChat(); };
+        document.getElementById("dpsToggleBtn").onclick = function () { const o = document.getElementById("dpsDrawerBody").classList.toggle("open"); setText("dpsArrow", o ? "▲" : "▼"); document.getElementById("dpsDrawerBody").innerHTML = combat.logs.slice(0, 10).map(function (l) { return "<div>" + esc(l) + "</div>"; }).join(""); };
+      }
+
+      combat.heroHp = calcStats().maxHp;
+      resetEnemy(); bindEvents(); resizeCanvas(); renderAll();
+      window.addEventListener("resize", resizeCanvas);
+      if ("BroadcastChannel" in window) { globalChatChannel = new BroadcastChannel("waldwachter_global_chat_sync_v1"); globalChatChannel.onmessage = function (e) { if (e.data && e.data.payload) { globalChatMessages.push(e.data.payload); renderChat(); } }; }
+      requestAnimationFrame(function loop(now) {
+        const dt = Math.min(0.1, Math.max(0.001, (now - combat.lastTick) / 1000));
+        combat.lastTick = now; tickCombat(dt); drawScene(now); renderAll(); requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getDatabase, ref, push, onValue, set, query, limitToLast } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+    const app = initializeApp({
+      apiKey: "AIzaSyCFStaMdpFhuFyb9dW01ebObseYQa68aEA",
+      authDomain: "waldwaechter-8c12f.firebaseapp.com",
+      databaseURL: "https://waldwaechter-8c12f-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "waldwaechter-8c12f",
+      storageBucket: "waldwaechter-8c12f.firebasestorage.app",
+      messagingSenderId: "1064183296571",
+      appId: "1:1064183296571:web:fe2b9cf629b1f0b593e21e",
+      measurementId: "G-4MXTZ3RW48"
+    });
+    const db = getDatabase(app);
+    const chatRef = ref(db, "global_chat");
+    const bridge = window.__globalChatBridge || (window.__globalChatBridge = {});
+    bridge.sendRemoteMessage = function (payload) { push(chatRef, payload).catch(function () {}); };
+    bridge.clear = function () { set(chatRef, null).catch(function () {}); };
+    onValue(query(chatRef, limitToLast(60)), function (snap) {
+      const val = snap.val();
+      const list = val ? Object.keys(val).map(function (k) { return Object.assign({}, val[k], { id: k }); }) : [];
+      if (bridge.receiveRemoteMessages) bridge.receiveRemoteMessages(list);
+    }, function () { if (bridge.setStatus) bridge.setStatus(false); });
+  </script>
+</body>
+</html>
